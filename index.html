@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Billionaire Life — First Playable Prototype</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101722;font-family:Inter,system-ui,Arial;color:#fff}
+  canvas{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .panel{position:absolute;background:rgba(9,16,27,.82);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(10px);border-radius:14px;padding:12px 15px;box-shadow:0 8px 30px #0005}
+  #brand{top:14px;left:14px;font-weight:900;letter-spacing:.08em;font-size:13px}
+  #money{top:14px;right:14px;text-align:right;font-weight:800;color:#8df0bd}
+  #help{left:14px;bottom:14px;max-width:280px;font-size:12px;line-height:1.45;color:#d3dce8}
+  #mission{top:66px;left:14px;font-size:12px;color:#f2d18b}
+  #toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);padding:10px 16px;background:#101a2beF;border:1px solid #ffffff33;border-radius:99px;font-size:13px;opacity:0;transition:opacity .2s}
+  #touch{position:absolute;right:18px;bottom:22px;display:none;gap:9px;pointer-events:auto}
+  .touchbtn{width:58px;height:58px;border-radius:50%;border:1px solid #ffffff55;background:#17263acc;color:white;font-size:22px;touch-action:none}
+  #interact{position:absolute;right:24px;bottom:150px;display:none;pointer-events:auto;border-radius:12px;padding:12px 16px;background:#d5a84c;color:#1b1b1b;border:0;font-weight:800}
+  @media (pointer:coarse){#touch{display:flex}#interact{display:block}#help{max-width:190px;font-size:10px}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="brand" class="panel">BILLIONAIRE LIFE <span style="color:#d5a84c">/ ALPHA 0.1</span></div>
+  <div id="money" class="panel">CASH<br><span id="cash" style="font-size:22px">₦5,000</span></div>
+  <div id="mission" class="panel">FIRST MOVE: Find a job at the blue office</div>
+  <div id="help" class="panel">WASD / arrow keys to move · E to interact<br>Explore the city and walk into the blue office zone to get your first job.</div>
+  <div id="toast"></div>
+  <button id="interact">GET A JOB</button>
+  <div id="touch">
+    <button class="touchbtn" data-key="ArrowLeft">←</button>
+    <button class="touchbtn" data-key="ArrowDown">↓</button>
+    <button class="touchbtn" data-key="ArrowUp">↑</button>
+    <button class="touchbtn" data-key="ArrowRight">→</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bb6ca);
+scene.fog = new THREE.Fog(0x9bb6ca, 38, 125);
+const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 250);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe7f3ff,0x53606b,2.0));
+const sun = new THREE.DirectionalLight(0xffedcf,2.5); sun.position.set(-25,45,20); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
+
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x667568)); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+
+// Roads and sidewalks
+function slab(w,d,x,z,y,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),mat(color));m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m}
+slab(180,18,0,.5,.08,0x30363d); slab(18,180,0,0,.09,0x30363d);
+slab(180,2,0,-9.7,.1,0xb8b8ad); slab(180,2,0,10.7,.1,0xb8b8ad);
+slab(2,180,-10,.0,.1,0xb8b8ad); slab(2,180,10,.0,.1,0xb8b8ad);
+for(let i=-80;i<85;i+=8){slab(3,.22,i,.5,.16,0xe8d99c);slab(.22,3,.0,i,.17,0xe8d99c)}
+
+const buildings=[];
+function building(x,z,w,d,h,color,office=false){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.72));body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ const cols=office?Math.max(2,Math.floor(w/2)):Math.max(2,Math.floor(w/2.2));
+ const rows=Math.max(2,Math.floor(h/2.3));
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const win=new THREE.Mesh(new THREE.PlaneGeometry(.72,.95),new THREE.MeshStandardMaterial({color:office?0x6eb8d8:0x283c4c,roughness:.25,metalness:.2,emissive:office?0x102c3b:0x08121a}));
+  win.position.set(-w/2+(c+.5)*w/cols,1.25+r*2.15,d/2+.012);g.add(win);
+ }
+ g.position.set(x,0,z);scene.add(g);buildings.push({x,z,w,d});
+}
+const palette=[0xc4b8a5,0x9da9ad,0xb9a28d,0x596d7a,0xd0c8b6,0x7c898a];
+for(let x=-58;x<=58;x+=16)for(let z=-58;z<=58;z+=17){
+ if(Math.abs(x)<16||Math.abs(z)<16)continue;
+ const h=8+Math.random()*22;building(x+(Math.random()-.5)*4,z+(Math.random()-.5)*4,8+Math.random()*4,8+Math.random()*4,h,palette[Math.floor(Math.random()*palette.length)]);
+}
+// landmark tower
+building(-23,-25,12,12,48,0x536979,true);
+building(25,26,11,11,34,0xb2a18d,true);
+
+// Player
+const player=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),mat(0x253d62));body.position.y=1.05;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),mat(0x9b6848));head.position.y=1.83;head.castShadow=true;player.add(head);
+scene.add(player); player.position.set(0,0,5);
+
+// Job office and marker
+const office=new THREE.Group();
+const officeBody=new THREE.Mesh(new THREE.BoxGeometry(9,7,7),mat(0x315c78));officeBody.position.y=3.5;officeBody.castShadow=true;office.add(officeBody);
+const sign=new THREE.Mesh(new THREE.BoxGeometry(5,.9,.18),mat(0xd8ad53));sign.position.set(0,5.8,3.61);office.add(sign);
+office.position.set(17,0,-17);scene.add(office);
+const marker=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.1,.12,32),new THREE.MeshBasicMaterial({color:0x5ed5ff,transparent:true,opacity:.55}));marker.position.set(17,.18,-17);scene.add(marker);
+
+// Car parked nearby
+const car=new THREE.Group();
+const carmat=mat(0x172d48,.35), glass=new THREE.MeshStandardMaterial({color:0x6f9aaa,metalness:.35,roughness:.2});
+const chassis=new THREE.Mesh(new THREE.BoxGeometry(4,1,2),carmat);chassis.position.y=.85;chassis.castShadow=true;car.add(chassis);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.1,.85,1.65),glass);cabin.position.set(-.25,1.65,0);car.add(cabin);
+for(const x of [-1.25,1.25])for(const z of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,16),mat(0x17191c));wheel.rotation.x=Math.PI/2;wheel.position.set(x,.48,z);car.add(wheel)}
+car.position.set(7,0,13);car.rotation.y=-.5;scene.add(car);
+
+// Trees
+for(let i=0;i<38;i++){
+ const x=(Math.random()-.5)*120,z=(Math.random()-.5)*120;
+ if(Math.abs(x)<13||Math.abs(z)<13)continue;
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2,8),mat(0x65452f));trunk.position.set(x,1,z);scene.add(trunk);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.35,10,8),mat(0x3e704c));crown.position.set(x,3,z);crown.castShadow=true;scene.add(crown);
+}
+const keys={};let cash=5000,hasJob=false,lastToast=0;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('.touchbtn').forEach(b=>{
+ const k=b.dataset.key.toLowerCase();
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));
+});
+function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;lastToast=performance.now()}
+function nearOffice(){return Math.hypot(player.position.x-17,player.position.z+17)<5.8}
+function interact(){
+ if(!nearOffice()){toast('Move closer to the blue office first.');return}
+ if(!hasJob){hasJob=true;cash+=2500;toast('You got hired! Signing bonus: +₦2,500');document.querySelector('#mission').textContent='NEW MISSION: Earn your first salary';document.querySelector('#interact').textContent='COLLECT SALARY'}
+ else{cash+=1500;toast('Salary collected: +₦1,500');}
+ document.querySelector('#cash').textContent='₦'+cash.toLocaleString('en-NG');
+}
+document.querySelector('#interact').addEventListener('click',interact);
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ let dx=0,dz=0;
+ if(keys['w']||keys['arrowup'])dz-=1;if(keys['s']||keys['arrowdown'])dz+=1;
+ if(keys['a']||keys['arrowleft'])dx-=1;if(keys['d']||keys['arrowright'])dx+=1;
+ const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
+ player.position.x+=dx*9*dt;player.position.z+=dz*9*dt;
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);
+ if(dx||dz)player.rotation.y=Math.atan2(dx,dz);
+ marker.rotation.y+=dt*.8;marker.position.y=.2+Math.sin(performance.now()*.003)*.12;
+ const target=new THREE.Vector3(player.position.x+16,13,player.position.z+19);
+ camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,1,player.position.z);
+ if(nearOffice()){document.querySelector('#interact').style.background='#8df0bd'}else{document.querySelector('#interact').style.background='#d5a84c'}
+ if(performance.now()-lastToast>2200)document.querySelector('#toast').style.opacity=0;
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
