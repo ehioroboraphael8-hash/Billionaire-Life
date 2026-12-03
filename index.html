@@ -122,34 +122,46 @@ const shirtMat = new THREE.MeshStandardMaterial({color:0x1e3a8a});
 const pantsMat = new THREE.MeshStandardMaterial({color:0x111827});
 const hairMat = new THREE.MeshStandardMaterial({color:0x000000});
 const shoeMat = new THREE.MeshStandardMaterial({color:0xffffff});
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.9, 0.45), shirtMat);
+torso.position.y = 1.05;
+player.add(torso);
 
-const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 0.6, 4, 8), shirtMat);
-body.position.y = 1.1;
-player.add(body);
+const armGeo = new THREE.BoxGeometry(0.2, 0.85, 0.2);
+const armL = new THREE.Mesh(armGeo, shirtMat);
+armL.position.set(-0.55, 1.05, 0);
+player.add(armL);
+const armR = new THREE.Mesh(armGeo, shirtMat);
+armR.position.set(0.55, 1.05, 0);
+player.add(armR);
 
-const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), skinMat);
-head.position.y = 2.0;
-player.add(head);
-
-const hair = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 16, 0, Math.PI * 2, 0, 1.2), hairMat);
-hair.position.y = 2.08;
-player.add(hair);
-
-const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.5, 4, 8), pantsMat);
+const legGeo = new THREE.BoxGeometry(0.3, 0.7, 0.3);
+const legL = new THREE.Mesh(legGeo, pantsMat);
 legL.position.set(-0.2, 0.35, 0);
 player.add(legL);
-
-const legR = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.5, 4, 8), pantsMat);
+const legR = new THREE.Mesh(legGeo, pantsMat);
 legR.position.set(0.2, 0.35, 0);
 player.add(legR);
 
-const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.5, 4, 8), shirtMat);
-armL.position.set(-0.65, 1.1, 0);
-player.add(armL);
+const shoeGeo = new THREE.BoxGeometry(0.32, 0.12, 0.5);
+const shoeL = new THREE.Mesh(shoeGeo, shoeMat);
+shoeL.position.set(-0.2, 0.05, 0.08);
+player.add(shoeL);
+const shoeR = new THREE.Mesh(shoeGeo, shoeMat);
+shoeR.position.set(0.2, 0.05, 0.08);
+player.add(shoeR);
 
-const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.5, 4, 8), shirtMat);
-armR.position.set(0.65, 1.1, 0);
-player.add(armR);
+
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), skinMat);
+head.position.y = 1.85;
+player.add(head);
+
+const hair = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 16, 0, Math.PI * 2, 0, 1.2), hairMat);
+hair.position.y = 2.1;
+player.add(hair);
+
+
+
+
 
 scene.add(player); player.position.set(0,0,5);
 
