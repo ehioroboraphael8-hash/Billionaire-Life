@@ -84,13 +84,13 @@ scene.add(new THREE.HemisphereLight(0xe7f3ff,0x53606b,2.0));
 const sun = new THREE.DirectionalLight(0xffedcf,2.5); sun.position.set(-25,45,20); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
 
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x667568)); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(5oo,5oo),mat(0x667568)); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
 
 // Roads and sidewalks
 function slab(w,d,x,z,y,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),mat(color));m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m}
-slab(180,18,0,.5,.08,0x30363d); slab(18,180,0,0,.09,0x30363d);
-slab(180,2,0,-9.7,.1,0xb8b8ad); slab(180,2,0,10.7,.1,0xb8b8ad);
-slab(2,180,-10,.0,.1,0xb8b8ad); slab(2,180,10,.0,.1,0xb8b8ad);
+slab(5oo,18,0,.5,.08,0x30363d); slab(18,5oo,0,0,.09,0x30363d);
+slab(5oo,2,0,-9.7,.1,0xb8b8ad); slab(5oo,2,0,10.7,.1,0xb8b8ad);
+slab(2,5oo,-10,.0,.1,0xb8b8ad); slab(2,5oo,10,.0,.1,0xb8b8ad);
 for(let i=-80;i<85;i+=8){slab(3,.22,i,.5,.16,0xe8d99c);slab(.22,3,.0,i,.17,0xe8d99c)}
 
 const buildings=[];
@@ -106,7 +106,7 @@ function building(x,z,w,d,h,color,office=false){
  g.position.set(x,0,z);scene.add(g);buildings.push({x,z,w,d});
 }
 const palette=[0xc4b8a5,0x9da9ad,0xb9a28d,0x596d7a,0xd0c8b6,0x7c898a];
-for(let x=-58;x<=58;x+=16)for(let z=-58;z<=58;z+=17){
+for(let x=-240;x<=240;x+=16)for(let z=-240;z<=240;z+=17){
  if(Math.abs(x)<16||Math.abs(z)<16)continue;
  const h=8+Math.random()*22;building(x+(Math.random()-.5)*4,z+(Math.random()-.5)*4,8+Math.random()*4,8+Math.random()*4,h,palette[Math.floor(Math.random()*palette.length)]);
 }
